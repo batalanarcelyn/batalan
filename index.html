@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Password validator (live)</title>
+  <style>
+    /* layout & typography */
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color: #eee;
+      line-height: 1.5;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* --- Background layer: large gradient, rotated soft rounded shapes, vignette & subtle pattern --- */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      pointer-events: none;
+      background: linear-gradient(135deg, #08172b 0%, #181e3b 18%, #3b2552 48%, #4d1f5a 68%, #4b1b6b 100%);
+    }
+
+    /* soft vignette to darken edges */
+    .bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(40% 60% at 60% 40%, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.45) 100%);
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    /* large decorative rounded rectangles */
+    .bg-shape {
+      position: absolute;
+      width: 1100px;
+      height: 700px;
+      left: 50%;
+      top: 50%;
+      transform-origin: center;
+      border-radius: 20%;
+      filter: blur(38px) saturate(120%);
+      opacity: 0.45;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    /* three layered shapes with different colors/rotations/scales */
+    .shape-1 {
+      background: linear-gradient(120deg, rgba(255,160,120,0.06), rgba(255,90,90,0.02));
+      transform: translate(-35%, -40%) rotate(-18deg) scale(1);
+      opacity: 0.30;
+    }
+    .shape-2 {
+      background: linear-gradient(220deg, rgba(120,90,255,0.10), rgba(40,30,110,0.04));
+      transform: translate(-10%, -18%) rotate(-6deg) scale(1.07);
+      opacity: 0.36;
+      filter: blur(46px) saturate(130%);
+    }
+    .shape-3 {
+      background: linear-gradient(200deg, rgba(60,30,120,0.09), rgba(30,10,60,0.03));
+      transform: translate(15%, 20%) rotate(-28deg) scale(1.15);
+      opacity: 0.28;
+      filter: blur(58px) saturate(120%);
+    }
+
+    /* subtle diagonal overlay pattern for depth */
+    .bg-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(115deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 40px),
+        linear-gradient(25deg, rgba(0,0,0,0.04), rgba(0,0,0,0.04));
+      background-size: 40px 40px, 100% 100%;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* container + centered card */
+    .wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      box-sizing: border-box;
+    }
+
+    .card {
+      width: 540px;
+      max-width: calc(100% - 56px);
+      background: rgba(20,20,26,0.55);
+      border-radius: 20px;
+      padding: 34px;
+      box-shadow: 0 10px 40px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    h2 {
+      margin: 0 0 18px 0;
+      text-align: center;
+      color: #fff;
+      font-size: 28px;
+      letter-spacing: 0.2px;
+    }
+
+    label { display: block; margin-bottom: 8px; font-weight: 600; color: #fff; }
+
+    input[type="password"] {
+      display: block;
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.08));
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+    input[type="password"]::placeholder { color: rgba(255,255,255,0.6); }
+
+    ul.rules {
+      margin-top: 18px;
+      padding-left: 20px;
+      color: #ff6b6b;
+      font-size: 15px;
+    }
+    ul.rules li { margin: 8px 0; color: #ff6b6b; transition: color 140ms ease; }
+    ul.rules li.valid { color: #66e08a; }
+
+    /* small helper icons */
+    ul.rules li::before {
+      content: "✖";
+      display: inline-block;
+      width: 1.1em;
+      margin-right: 8px;
+      color: inherit;
+      font-weight: 700;
+    }
+    ul.rules li.valid::before { content: "✔"; }
+
+    /* accessibility hide */
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    /* small responsive tweaks */
+    @media (max-width: 640px) {
+      .bg-shape { width: 900px; height: 560px; filter: blur(48px); }
+      .card { padding: 22px; border-radius: 16px; }
+      h2 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- decorative background -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg-shape shape-1"></div>
+    <div class="bg-shape shape-2"></div>
+    <div class="bg-shape shape-3"></div>
+    <div class="bg-overlay"></div>
+  </div>
+
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Password input and rules">
+      <h2>Password</h2>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="new-password" placeholder="Enter password" aria-describedby="pw-rules" />
+
+      <ul id="pw-rules" class="rules" role="list" aria-live="polite">
+        <li id="rule-length" class="invalid" role="listitem" aria-checked="false">Minimum 8 characters</li>
+        <li id="rule-lower"  class="invalid" role="listitem" aria-checked="false">At least one lowercase letter</li>
+        <li id="rule-upper"  class="invalid" role="listitem" aria-checked="false">At least one uppercase letter</li>
+        <li id="rule-number" class="invalid" role="listitem" aria-checked="false">At least one number</li>
+        <li id="rule-special"class="invalid" role="listitem" aria-checked="false">At least one special character (e.g. !@#$%^&*)</li>
+      </ul>
+
+      <p class="sr-only" id="status">No rules met yet.</p>
+    </div>
+  </div>
+
+  <script>
+    // rules: id must match the li ids in the markup
+    const rules = [
+      { id: "rule-length",  test: pwd => pwd.length >= 8 },
+      { id: "rule-lower",   test: pwd => /[a-z]/.test(pwd) },
+      { id: "rule-upper",   test: pwd => /[A-Z]/.test(pwd) },
+      { id: "rule-number",  test: pwd => /\d/.test(pwd) },
+      // simple special character check (adjust the character set if you want)
+      { id: "rule-special", test: pwd => /[!@#\$%\^&\*\(\)\-_=\+\[\]\{\};:'"\\|,<\.>\/\?`~]/.test(pwd) },
+    ];
+
+    const input = document.getElementById("password");
+    const status = document.getElementById("status");
+
+    function validate() {
+      const pw = input.value || "";
+      let metCount = 0;
+
+      for (const r of rules) {
+        const el = document.getElementById(r.id);
+        const ok = r.test(pw);
+        metCount += ok ? 1 : 0;
+
+        el.classList.toggle("valid", ok);
+        el.classList.toggle("invalid", !ok);
+        el.setAttribute("aria-checked", ok ? "true" : "false");
+      }
+
+      // Update a hidden status for screen readers (keeps them informed as user types or erases)
+      if (pw.length === 0) {
+        status.textContent = "No rules met yet.";
+      } else if (metCount === rules.length) {
+        status.textContent = "All rules satisfied.";
+      } else {
+        status.textContent = metCount + " of " + rules.length + " rules satisfied.";
+      }
+    }
+
+    // Listen to input event so it works for typing, backspace, paste, etc.
+    input.addEventListener("input", validate);
+
+    // Run validation on page load in case browser autocompletes or value prefilled
+    window.addEventListener("DOMContentLoaded", validate);
+  </script>
+</body>
+</html>
